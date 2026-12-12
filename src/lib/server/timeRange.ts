@@ -103,16 +103,15 @@ export function getAvailableTimeRanges(): { value: string; label: string }[] {
     const currentYear = now.getFullYear();
     const currentMonth = now.getMonth() + 1; // 1-12
 
-    const options: { value: string; label: string }[] = [];
-
-    // Add previous year
-    options.push({ value: String(currentYear - 1), label: `${currentYear - 1}` });
-
-    // Add current year (full year-to-date)
-    options.push({ value: String(currentYear), label: `${currentYear}` });
+    // Full years first (current year-to-date, then the previous year), then the
+    // completed months of the current year, newest first.
+    const options: { value: string; label: string }[] = [
+        { value: String(currentYear), label: `${currentYear}` },
+        { value: String(currentYear - 1), label: `${currentYear - 1}` }
+    ];
 
     // Add months of current year (strictly before current month)
-    for (let month = 1; month < currentMonth; month++) {
+    for (let month = currentMonth - 1; month >= 1; month--) {
         const monthStr = month < 10 ? '0' + month : String(month);
         options.push({
             value: `${monthStr}-${currentYear}`,
@@ -120,8 +119,17 @@ export function getAvailableTimeRanges(): { value: string; label: string }[] {
         });
     }
 
-    // Reverse to show newest first
-    return options.reverse();
+    return options;
+}
+
+/**
+ * The period shown when none is chosen. DEFAULT_PERIOD=current-year shows the
+ * year in progress; anything else keeps the previous full year.
+ */
+export function getDefaultPeriod(): string {
+    const year = new Date().getFullYear();
+    const setting = (process.env.DEFAULT_PERIOD || '').trim().toLowerCase();
+    return String(setting === 'current-year' ? year : year - 1);
 }
 
 /**

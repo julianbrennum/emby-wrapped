@@ -93,6 +93,22 @@ function normalizeTracearrMediaType(value: string): string {
     return 'unknown';
 }
 
+const IMPORTED_EPISODE_TITLE = /^.+? - s\d{1,3}e\d{1,4}(?: - .*)?$/i;
+
+/**
+ * History imported into Tracearr (e.g. from Playback Reporting) labels Live TV
+ * channels, and some episodes, as "movie". Those rows have neither a year nor
+ * an artwork path, which every library movie has. An "Show - s01e02 - Title"
+ * name is an episode; anything else without them is a Live TV channel.
+ */
+export function reclassifyImportedMovie(record: TracearrRecord, mediaType: string, mediaTitle: string): string {
+    if (mediaType !== 'movie') return mediaType;
+    const hasYear = readTracearrNumber(record, ['year', 'media.year', 'item.year']) > 0;
+    const hasArtwork = readTracearrString(record, ['thumbPath', 'posterUrl']).length > 0;
+    if (hasYear || hasArtwork) return mediaType;
+    return IMPORTED_EPISODE_TITLE.test(mediaTitle.trim()) ? 'episode' : 'tvchannel';
+}
+
 function isTracearrMisclassifiedLiveTv(record: TracearrRecord, mediaType: string): boolean {
     if (mediaType !== 'audio') return false;
 
@@ -354,6 +370,7 @@ function normalizeTracearrRecord(
         'item.title',
         'item.name'
     ]) || 'Unknown Title';
+    mediaType = reclassifyImportedMovie(record, mediaType, mediaTitle);
     const seriesTitle = readTracearrString(record, [
         'seriesTitle',
         'showTitle',
@@ -401,8 +418,14 @@ function normalizeTracearrRecord(
         'item.id',
         'media.id'
     ]);
+    // Tracearr's artwork path holds the real Emby id (the movie, or the series
+    // for an episode). Using it lets artwork and genres resolve by id instead of
+    // by title; ids that no longer exist simply fall back to the title search.
+    const artworkId = mediaType === 'movie' || mediaType === 'episode'
+        ? /^\/Items\/([A-Za-z0-9]+)\/Images\//.exec(readTracearrString(record, ['thumbPath']))?.[1] ?? ''
+        : '';
     const fallbackId = pseudoItemId(mediaTitle, safeDate.toISOString());
-    const itemId = idValue || fallbackId;
+    const itemId = idValue || artworkId || fallbackId;
 
     const localDateTimeFormatter = new Intl.DateTimeFormat('sv-SE', {
         timeZone: tracearrTimezone,

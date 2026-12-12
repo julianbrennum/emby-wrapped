@@ -30,7 +30,9 @@
 
 		selectedTimeRange = hasPrefilledPeriod
 			? data.prefilledPeriod
-			: data.timeRangeOptions[0].value;
+			: data.timeRangeOptions.some((option) => option.value === data.defaultPeriod)
+				? data.defaultPeriod
+				: data.timeRangeOptions[0].value;
 	}
 
 	$: if (!hasAppliedPrefill && data.prefilledUsername) {
@@ -41,7 +43,7 @@
 	$: selectedTimeRangeOption = data.timeRangeOptions?.find(
 		(o) => o.value === selectedTimeRange,
 	);
-	$: defaultPeriodLabel = String(new Date().getFullYear() - 1);
+	$: defaultPeriodLabel = data.defaultPeriod || String(new Date().getFullYear() - 1);
 	$: displayPeriod = selectedTimeRangeOption?.label || defaultPeriodLabel;
 
 

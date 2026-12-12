@@ -8,7 +8,8 @@ import {
     timeRangeToString,
     matchesTimeRange,
     getAvailableTimeRanges,
-    calculateLookbackDays
+    calculateLookbackDays,
+    getDefaultPeriod
 } from './timeRange';
 
 // Re-exported for backward compatibility with other existing importers
@@ -16,7 +17,7 @@ import {
 // these from './stats' rather than './timeRange' directly.
 export type { TimeRange };
 export { parseRequestedTimeRange } from './timeRange';
-export { parseTimeRange, formatTimeRangeLabel, timeRangeToString, matchesTimeRange, getAvailableTimeRanges, calculateLookbackDays };
+export { parseTimeRange, formatTimeRangeLabel, timeRangeToString, matchesTimeRange, getAvailableTimeRanges, calculateLookbackDays, getDefaultPeriod };
 
 export interface TopItem {
     id: string;
@@ -558,15 +559,18 @@ export async function aggregateUserStats(userId: string, username: string, timeR
             // (24, 1883, 1923) can never be mistaken for an Emby item id by
             // isEmbyItemId(), which would keep a poster URL for an item that
             // does not exist.
-            const showId = item?.SeriesId || `slug:${showName.toLowerCase().replace(/\s+/g, '_')}`;
+            // Tracearr plays are matched to the show by name, so `item` can be
+            // the Series itself (no SeriesId; its own Id is the series id).
+            const seriesId = item?.SeriesId || (item?.Type === 'Series' ? item.Id : undefined);
+            const showId = seriesId || `slug:${showName.toLowerCase().replace(/\s+/g, '_')}`;
             uniqueShowIds.add(showId);
 
             const existing = showStats.get(showId) || {
                 minutes: 0,
                 count: 0,
-                name: item?.SeriesName || showName,
+                name: item?.SeriesName || (item?.Type === 'Series' ? item.Name : undefined) || showName,
                 episodes: new Set(),
-                seriesId: item?.SeriesId
+                seriesId
             };
             existing.minutes += minutes;
             existing.count += 1;
@@ -577,8 +581,8 @@ export async function aggregateUserStats(userId: string, username: string, timeR
                 : itemId;
             existing.episodes.add(episodeKey);
             // Update seriesId if we find it
-            if (item?.SeriesId && !existing.seriesId) {
-                existing.seriesId = item.SeriesId;
+            if (seriesId && !existing.seriesId) {
+                existing.seriesId = seriesId;
             }
             showStats.set(showId, existing);
 

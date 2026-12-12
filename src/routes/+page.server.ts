@@ -1,5 +1,5 @@
 import type { PageServerLoad } from './$types';
-import { getAvailableTimeRanges } from '$lib/server/stats';
+import { getAvailableTimeRanges, getDefaultPeriod } from '$lib/server/stats';
 import { getAuthSession } from '$lib/server/auth';
 import { getRequestedPeriod } from '$lib/server/period';
 import { redirect } from '@sveltejs/kit';
@@ -16,6 +16,7 @@ export const load: PageServerLoad = async ({ url, cookies }) => {
 
     return {
         timeRangeOptions: getAvailableTimeRanges(),
+        defaultPeriod: getDefaultPeriod(),
         prefilledUsername: session.username,
         prefilledPeriod: periodParam,
         authenticatedUser: session

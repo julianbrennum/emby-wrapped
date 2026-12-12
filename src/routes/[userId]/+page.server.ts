@@ -2,7 +2,7 @@ import { error, redirect } from '@sveltejs/kit';
 import { emby } from '$lib/server/emby';
 import { getAuthSession } from '$lib/server/auth';
 import { getRequestedPeriod } from '$lib/server/period';
-import { parseRequestedTimeRange, timeRangeToString, getAvailableTimeRanges } from '$lib/server/stats';
+import { parseRequestedTimeRange, timeRangeToString, getAvailableTimeRanges, getDefaultPeriod } from '$lib/server/stats';
 import { getOrComputeUserStats } from '$lib/server/userStatsCache';
 import type { PageServerLoad } from './$types';
 
@@ -34,9 +34,8 @@ export const load: PageServerLoad = async ({ params, url, cookies }) => {
         throw redirect(307, nextUrl);
     }
 
-    // Get time range from URL parameter, default to previous year
-    const now = new Date();
-    const defaultTimeRange = String(now.getFullYear() - 1);
+    // Get time range from URL parameter, default to DEFAULT_PERIOD (previous year unless set)
+    const defaultTimeRange = getDefaultPeriod();
     const timeRangeParam = periodParam || defaultTimeRange;
     const timeRange = parseRequestedTimeRange(timeRangeParam);
     if (!timeRange) throw error(400, 'Invalid period');

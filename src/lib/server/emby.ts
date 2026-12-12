@@ -199,15 +199,16 @@ class EmbyClient {
 
     private async fetch<T>(endpoint: string, params: Record<string, string> = {}): Promise<T> {
         const url = new URL(`${this.baseUrl}${endpoint}`);
-        url.searchParams.set('api_key', this.apiKey);
 
         for (const [key, value] of Object.entries(params)) {
             url.searchParams.set(key, value);
         }
 
+        // Key in a header, not the query string, so it stays out of Emby's request logs
         const response = await fetch(url.toString(), {
             headers: {
-                'Accept': 'application/json'
+                'Accept': 'application/json',
+                'X-Emby-Token': this.apiKey
             }
         });
 
@@ -221,15 +222,12 @@ class EmbyClient {
     private async post<T>(endpoint: string, body: Record<string, string>): Promise<T> {
         const url = new URL(`${this.baseUrl}${endpoint}`);
 
-        if (this.apiKey) {
-            url.searchParams.set('api_key', this.apiKey);
-        }
-
         const response = await fetch(url.toString(), {
             method: 'POST',
             headers: {
                 'Accept': 'application/json',
-                'Content-Type': 'application/json'
+                'Content-Type': 'application/json',
+                ...(this.apiKey ? { 'X-Emby-Token': this.apiKey } : {})
             },
             body: JSON.stringify(body)
         });

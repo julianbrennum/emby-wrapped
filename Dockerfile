@@ -14,6 +14,8 @@ COPY . .
 
 # Build the application
 RUN npm run build
+# Only runtime dependencies go into the image (the build output bundles the rest)
+RUN npm prune --omit=dev
 
 # Production stage
 FROM node:26-alpine AS production
